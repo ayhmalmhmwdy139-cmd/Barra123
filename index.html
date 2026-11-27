@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>برا الموضوع</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#07060c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;box-sizing:border-box}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#07060c;color:#f3f0ff;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.bar{position:fixed;left:0;right:0;height:0;background:#000;transition:height 1.2s;z-index:5;pointer-events:none}
+.bar.t{top:0}.bar.b{bottom:0}
+.cine .bar{height:calc(7vh + env(safe-area-inset-top,0px))}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+#ui{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));overflow:auto}
+.cine #ui{padding-top:calc(8vh + 8px);padding-bottom:calc(8vh + 8px)}
+#ui.bot .panel{margin:auto auto 0}
+.panel{max-width:460px;width:100%;margin:auto;background:rgba(18,14,34,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.13);border-radius:22px;padding:16px;animation:up .6s both;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes glow{50%{filter:drop-shadow(0 0 34px #ff4d6d)}}
+.logo{font-size:clamp(46px,16vw,76px);font-weight:900;text-align:center;line-height:1.1;background:linear-gradient(#fff,#b79cff 55%,#ff4d6d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px #7c4dff);animation:up 1.6s both,glow 4s 2s infinite}
+.sub{text-align:center;letter-spacing:3px;color:#b9b0d8;margin:4px 0 22px;animation:up 2.4s both}
+button{font:inherit;font-weight:800;border:0;border-radius:14px;padding:14px;width:100%;margin:6px 0;color:#fff;background:linear-gradient(135deg,#7c4dff,#c13cff);box-shadow:0 4px 20px rgba(124,77,255,.45);cursor:pointer;transition:transform .15s}
+button:active{transform:scale(.97)}
+button.s{background:rgba(255,255,255,.1);box-shadow:none}
+button.r{background:linear-gradient(135deg,#ff4d6d,#c9184a)}
+textarea,select{font:inherit;width:100%;color:#fff;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px}
+select{width:auto}
+label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.chip{padding:7px 12px;border-radius:20px;background:rgba(255,255,255,.1);font-size:14px;cursor:pointer}
+.chip.on{background:#7c4dff}
+.mu{color:#b9b0d8;font-size:14px;text-align:center}
+.big{font-size:38px;font-weight:900;text-align:center;margin:8px 0}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.timer{font-size:54px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+.red{color:#ff4d6d}.grn{color:#3ddc97}
+#snd{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:9;width:44px;padding:8px;margin:0;background:rgba(255,255,255,.12);box-shadow:none}
+.wide{max-width:780px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.cnt{font-size:34vmin;font-weight:900;text-align:center;margin:auto;text-shadow:0 0 40px #7c4dff;animation:pop .95s both}@keyframes pop{from{transform:scale(2.2);opacity:0}30%{opacity:1}to{transform:scale(.9);opacity:.3}}@media(max-width:380px){.cols{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="bar t"></div><div class="bar b"></div><div class="vig"></div>
+<button id="snd" onclick="togSnd()">🔊</button>
+<div id="ui"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const CATS={
+"حيوانات":["أسد","جمل","صقر","دلفين","زرافة","ثعلب","بطريق","حصان","نمر","أرنب","فيل","تمساح"],
+"أكل":["كبسة","شاورما","بيتزا","مندي","برجر","سوشي","كنافة","مطبق","حمص","فلافل","باستا","جريش"],
+"أماكن":["مطار","مستشفى","مدرسة","سوق","شاطئ","مسجد","ملاهي","سينما","مكتبة","جامعة","فندق","متحف"],
+"مهن":["طبيب","طيار","معلم","شرطي","طباخ","مهندس","محامي","نجار","صيدلي","رسام","سباك","حلاق"],
+"رياضة":["كرة قدم","سلة","تنس","سباحة","فروسية","ملاكمة","جري","بلياردو","غولف","كاراتيه","شطرنج","رماية"],
+"أشياء البيت":["ثلاجة","مكيف","سجادة","مرآة","غسالة","مكنسة","ستارة","وسادة","فرن","تلفزيون","مروحة","دولاب"],
+"مدن":["الرياض","دبي","القاهرة","باريس","طوكيو","اسطنبول","لندن","الدوحة","مسقط","نيويورك","روما","مكة"],
+"تقنية وألعاب":["بلايستيشن","آيفون","واتساب","يوتيوب","ببجي","ماينكرافت","تيك توك","سناب","سماعة","لابتوب","درون","نتفلكس"]
+};
+const $=id=>document.getElementById(id),A=$("ui"),V=THREE.Vector3;
+const rf=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,ri=n=>Math.floor(rf()*n);
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+/* ===== الصوت ===== */
+let AC,snd=true,drone;
+function T(f,d=.15,ty="sine",v=.1,f2){if(!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const n=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
+function amb(){if(drone||!snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();drone=[55,82.4].map(f=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sawtooth";o.frequency.value=f;g.gain.value=.012;const l=AC.createBiquadFilter();l.frequency.value=180;o.connect(l);l.connect(g);g.connect(AC.destination);o.start();return g})}catch(e){}}
+function togSnd(){snd=!snd;$("snd").textContent=snd?"🔊":"🔇";if(drone)drone.forEach(g=>g.gain.value=snd?.012:0);else amb()}
+/* ===== المشهد ثلاثي الأبعاد ===== */
+const R=new THREE.WebGLRenderer({canvas:$("cv"),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x07060c);sc.fog=new THREE.FogExp2(0x07060c,.055);
+const cam=new THREE.PerspectiveCamera(55,1,.1,100);
+sc.add(new THREE.AmbientLight(0x30284f,1.2));
+const spot=new THREE.SpotLight(0xffd9a0,2.4,30,.75,.5);spot.position.set(0,10,0);sc.add(spot,spot.target);
+const redL=new THREE.PointLight(0xff2244,0,12);sc.add(redL);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(14,64),new THREE.MeshStandardMaterial({color:0x14101f,roughness:.5,metalness:.6}));floor.rotation.x=-Math.PI/2;sc.add(floor);
+const table=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,.18,64),new THREE.MeshStandardMaterial({color:0x1d1530,roughness:.3,metalness:.7}));table.position.y=.55;sc.add(table);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(2.3,.07,12,64),new THREE.MeshStandardMaterial({color:0xd4af37,metalness:1,roughness:.25,emissive:0x3a2a00}));rim.rotation.x=Math.PI/2;rim.position.y=.64;sc.add(rim);
+const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,1),new THREE.MeshStandardMaterial({color:0x7c4dff,emissive:0x5b2bff,emissiveIntensity:1.2,wireframe:true}));core.position.y=1.5;sc.add(core);
+const dg=new THREE.BufferGeometry(),dp=new Float32Array(900);for(let i=0;i<900;i+=3){dp[i]=(rf()-.5)*24;dp[i+1]=rf()*9;dp[i+2]=(rf()-.5)*24}
+dg.setAttribute("position",new THREE.BufferAttribute(dp,3));
+const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xb79cff,size:.06,transparent:true,opacity:.7}));sc.add(dust);
+let P=[],mode="menu",foc=0,t=0;
+function label(txt){const c=document.createElement("canvas");c.width=320;c.height=100;const x=c.getContext("2d");x.font="bold 54px system-ui,Tahoma,sans-serif";x.textAlign="center";x.fillStyle="#fff";x.shadowColor="#7c4dff";x.shadowBlur=18;x.fillText(txt,160,66);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));s.scale.set(2,.62,1);s.position.y=1.75;return s}
+function buildPawns(names){
+  P.forEach(p=>sc.remove(p.g));P=[];const n=names.length;
+  names.forEach((nm,i)=>{
+    const a=i/n*Math.PI*2,g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(i/n,.55,.5),roughness:.35,metalness:.4,emissive:0x7c4dff,emissiveIntensity:0});
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(.2,.4,1,24),m);b.position.y=.5;
+    const h=new THREE.Mesh(new THREE.SphereGeometry(.3,24,24),m);h.position.y=1.25;
+    g.add(b,h,label(nm));g.position.set(Math.cos(a)*3.5,0,Math.sin(a)*3.5);sc.add(g);P.push({g,m,n:nm,red:false,y:0});
+  });
+}
+function go(m,f){mode=m;if(f!==undefined)foc=f}
+const cp=new V(0,6,12),cl=new V(0,1,0),tp=new V(),tl=new V();
+function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+function loop(){
+  requestAnimationFrame(loop);t+=.016;
+  const f=P[foc];
+  if(mode=="menu"||mode=="discuss"){const a=t*(mode=="menu"?.1:.17),r=mode=="menu"?11:8.5;tp.set(Math.cos(a)*r,mode=="menu"?4:4.4,Math.sin(a)*r);tl.set(0,1,0)}
+  else if(mode=="vote"){tp.set(0,10.5,3);tl.set(0,0,0)}
+  else if(f){const q=f.g.position,d=q.clone().normalize(),res=mode=="result",vp=mode=="vp";tp.copy(q).addScaledVector(d,res?-3.6:vp?-5.2:-2.5);tp.y=res?1.1:vp?2.4:1.8;tl.set(q.x,res?1.5:vp?2.1:1.2,q.z)}
+  cp.lerp(tp,.04);cl.lerp(tl,.05);cam.position.copy(cp);cam.position.y+=Math.sin(t*1.4)*.04;cam.lookAt(cl);
+  const focusing=(mode=="reveal"||mode=="result"||mode=="vp")&&f;
+  spot.target.position.lerp(focusing?f.g.position:new V(0,0,0),.06);
+  core.rotation.y=t*.6;core.rotation.x=t*.4;core.position.y=1.5+Math.sin(t*1.2)*.12;
+  P.forEach((p,i)=>{
+    p.y+=((p.red?.6:0)-p.y)*.06;p.g.position.y=p.y+Math.sin(t*1.5+i)*.03;
+    let ti=0;if(p.red){ti=.9;p.m.emissive.setHex(0xff2244)}else{p.m.emissive.setHex(0x7c4dff);if(focusing&&i==foc)ti=.7;if(mode=="menu"&&i==2){p.m.emissive.setHex(0xff2244);ti=.25+.25*Math.sin(t*3)}}
+    p.m.emissiveIntensity+=(ti-p.m.emissiveIntensity)*.08;
+  });
+  const rp=P.find(p=>p.red);redL.position.set(rp?rp.g.position.x:0,2,rp?rp.g.position.z:0);
+  redL.intensity+=((rp&&(mode=="result"||mode=="vp")?3:0)-redL.intensity)*.05;
+  const a=dg.attributes.position;for(let i=1;i<a.array.length;i+=3){a.array[i]+=.004;if(a.array[i]>9)a.array[i]=0}a.needsUpdate=true;
+  R.render(sc,cam);
+}
+buildPawns(["؟","؟","؟","؟","؟","؟"]);loop();
+/* ===== منطق اللعبة ===== */
+let used=new Set();try{used=new Set(JSON.parse(localStorage.getItem("bs_used")||"[]"))}catch(e){}
+const saveUsed=()=>{try{localStorage.setItem("bs_used",JSON.stringify([...used].slice(-150)))}catch(e){}};
+let S={sel:new Set(Object.keys(CATS)),time:180,outs:1,hint:true,players:[],cnt:{},last:[],round:0};
+function pickOuts(n){const names=S.players.map(p=>p.name),res=[];let pool=names.filter(x=>!(names.length>3&&S.last.includes(x)));if(pool.length<n)pool=names.slice();
+  while(res.length<n){const w=pool.map(x=>1/Math.pow(1+(S.cnt[x]||0),2)),s=w.reduce((a,b)=>a+b,0);let r=rf()*s,k=0;for(;k<pool.length-1;k++){r-=w[k];if(r<=0)break}res.push(pool[k]);pool.splice(k,1)}return res}
+function pickWord(){const cats=[...S.sel];let all=[];cats.forEach(c=>CATS[c].forEach(w=>all.push([c,w])));let fr=all.filter(x=>!used.has(x[1]));if(!fr.length){all.forEach(x=>used.delete(x[1]));fr=all}
+  const c=cats[ri(cats.length)],ic=fr.filter(x=>x[0]===c),src=ic.length?ic:fr,x=src[ri(src.length)];used.add(x[1]);saveUsed();return{cat:x[0],word:x[1]}}
+const show=(h,bot)=>{A.className=bot?"bot":"";A.innerHTML=h};
+function menu(){
+  document.body.classList.remove("cine");go("menu");buildPawns(["؟","؟","؟","؟","؟","؟"]);
+  show(`<div class="logo">برا الموضوع</div><div class="sub">THE OUTSIDER · نسخة سينمائية</div>
+  <div class="panel" style="animation-delay:1s"><button onclick="amb();T(440,.2,'triangle');setup()">▶ ابدأ اللعب</button>
+  <button class="s" onclick="how()">كيف تلعب؟</button></div>`);
+}
+function how(){T(500);show(`<div class="panel"><h2 style="margin:0 0 8px">كيف تلعب</h2>
+  <p>الكل يعرف الكلمة السرية، ماعدا واحد: <b class="red">برا الموضوع</b>.</p>
+  <p>كل واحد يلمّح للكلمة بجملة قصيرة بدون ما يكشفها. برا الموضوع يحاول يتخفى.</p>
+  <p>بعد النقاش تصوتون سراً. إذا انكشف يخمّن الكلمة. النقاط: كل صوت صحيح على برا الموضوع +1 لك. وبرا الموضوع: نجا +3، انكشف وخمّن الكلمة صح +2.</p>
+  <button onclick="menu()">رجوع</button></div>`)}
+function setup(){
+  show(`<div class="panel"><b>اللاعبين</b> <span class="mu">(اسم في كل سطر، 3 على الأقل)</span>
+  <textarea id="nm" rows="4" placeholder="سعد&#10;نورة&#10;فهد">${S.players.map(p=>p.name).join("\n")}</textarea>
+  <div style="margin-top:10px"><b>الفئات</b></div><div class="chips">${Object.keys(CATS).map(c=>`<span class="chip ${S.sel.has(c)?"on":""}" onclick="tg('${c}')">${c}</span>`).join("")}</div>
+  <label>مدة النقاش<select id="tm">${[60,120,180,300].map(t=>`<option value="${t}" ${S.time==t?"selected":""}>${t/60} د</option>`).join("")}</select></label>
+  <label>عدد برا الموضوع<select id="ou"><option value="1">1</option><option value="2" ${S.outs==2?"selected":""}>2 (6+)</option></select></label>
+  <label>يشوف الفئة<select id="ht"><option value="1">نعم</option><option value="0" ${!S.hint?"selected":""}>لا</option></select></label>
+  <button onclick="start()">🎬 ابدأ الجولة</button><button class="s" onclick="rd();menu()">رجوع</button></div>`)}
+function tg(c){rd();S.sel.has(c)?S.sel.delete(c):S.sel.add(c);if(!S.sel.size)S.sel.add(c);T(600,.06);setup()}
+function rd(){const names=[...new Set($("nm").value.split(/\n|،|,/).map(x=>x.trim()).filter(Boolean))],old=Object.fromEntries(S.players.map(p=>[p.name,p.score]));
+  S.players=names.map(n=>({name:n,score:old[n]||0}));S.time=+$("tm").value;S.outs=+$("ou").value;S.hint=$("ht").value=="1"}
+function start(){rd();if(S.players.length<3)return alert("لازم 3 لاعبين على الأقل");if(S.players.length<6)S.outs=1;newRound()}
+function newRound(){
+  S.round++;S.order=shuf(S.players.map(p=>p.name));S.outsiders=pickOuts(S.outs);S.outsiders.forEach(n=>S.cnt[n]=(S.cnt[n]||0)+1);S.last=S.outsiders.slice();
+  S.topic=pickWord();S.i=0;S.pv=[];document.body.classList.add("cine");buildPawns(S.order);T(110,1.2,"sawtooth",.1,55);reveal(false)}
+function reveal(sh){
+  const n=S.order[S.i],o=S.outsiders.includes(n);go("reveal",S.i);
+  if(!sh){show(`<div class="panel"><div class="mu">الجولة ${S.round} · مرر الجوال إلى</div><div class="big">${n}</div><button onclick="T(330,.3,'triangle');reveal(true)">👁️ اكشف دوري</button></div>`,1);return}
+  T(o?90:520,.5,o?"sawtooth":"sine",.1,o?60:780);
+  show(`<div class="panel">`+(o?`<div class="big red">🕵️ أنت برا الموضوع!</div>${S.hint?`<div class="mu">الفئة: ${S.topic.cat}</div>`:""}<p class="mu">اعرف الكلمة من كلامهم وتخفّى</p>`
+    :`<div class="mu">الفئة: ${S.topic.cat}</div><div class="big">${S.topic.word}</div>`)+`<button onclick="nextR()">إخفاء وتمرير ←</button></div>`,1)}
+function nextR(){T(250,.1);S.i++;S.i<S.order.length?reveal(false):discuss()}
+let tid;
+function discuss(){
+  let tm=S.time;const first=S.order[ri(S.order.length)];go("discuss");T(70,1.5,"sawtooth",.1,140);
+  show(`<div class="panel"><div class="mu">يبدأ الكلام</div><div class="big" style="margin:2px">${first}</div><div class="timer" id="tt"></div>
+  <p class="mu">كل واحد يلمّح بجملة قصيرة، ثم أسئلة متبادلة</p><button class="r" onclick="clearInterval(tid);vote(0)">⚖️ انتهينا، التصويت</button></div>`,1);
+  const f=()=>{$("tt").textContent=String(Math.floor(tm/60)).padStart(2,"0")+":"+String(tm%60).padStart(2,"0");if(tm<=10&&tm>0)T(880,.08,"square",.05);if(tm--<=0){clearInterval(tid);try{navigator.vibrate&&navigator.vibrate(500)}catch(e){}vote(0)}};
+  clearInterval(tid);f();tid=setInterval(f,1000)}
+function vote(i,sel){
+  go("vote");if(i>=S.order.length)return cine();
+  sel=sel||[];const n=S.outsiders.length;
+  show(`<div class="panel"><div class="mu">تصويت سري · دور</div><div class="big" style="margin:2px">${S.order[i]}</div><div class="mu">اختر ${n==1?"شخص":"شخصين"} برا الموضوع (${sel.length}/${n})</div>
+  <div class="grid">${S.order.map((x,k)=>k==i?"":`<button class="${sel.includes(k)?"":"s"}" onclick="pk(${i},${k},'${sel.join(",")}')">${x}</button>`).join("")}</div>
+  ${sel.length==n&&n>1?`<button class="r" onclick="cast(${i},'${sel.join(",")}')">تأكيد</button>`:""}</div>`,1)}
+function pk(i,k,s){const n=S.outsiders.length;if(n==1)return cast(i,String(k));let a=s?s.split(",").map(Number):[];a.includes(k)?a=a.filter(x=>x!=k):a.length<n&&a.push(k);T(500,.06);vote(i,a)}
+function cast(i,s){S.pv[i]=s.split(",").map(Number);T(400,.1);vote(i+1)}
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+function addVote(i){
+  const pk=S.pv[i],c=document.createElement("canvas"),h=76*pk.length+10;c.width=600;c.height=h;
+  const x=c.getContext("2d");x.font="bold 46px system-ui,Tahoma,sans-serif";x.textAlign="center";x.shadowColor="#000";x.shadowBlur=10;let tot=0;
+  pk.forEach((k,j)=>{const ok=S.outsiders.includes(S.order[k]);if(ok)tot++;x.fillStyle="#fff";x.fillText(S.order[k],190,60+j*76);x.fillStyle=ok?"#3ddc97":"#ff4d6d";x.fillText(ok?"+1":"0",450,60+j*76)});
+  S.players.find(p=>p.name==S.order[i]).score+=tot;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));
+  s.scale.set(3.2,3.2*h/600,1);s.position.y=2.3+s.scale.y/2;P[i].g.add(s);T(tot?700:200,.3,"triangle",.1)}
+async function cine(){
+  for(let n=5;n>0;n--){go("discuss");show(`<div class="cnt">${n}</div>`);T(260+n*70,.25,"square",.08);await sl(950)}
+  S.outsiders.forEach(n=>P[S.order.indexOf(n)].red=true);
+  for(const o of S.outsiders){go("result",S.order.indexOf(o));T(60,2,"sawtooth",.14,200);show(`<div class="panel"><div class="mu">برا الموضوع...</div><div class="big red">${o}</div></div>`,1);await sl(3000)}
+  for(let i=0;i<S.order.length;i++){go("vp",i);addVote(i);show(`<div class="panel"><div class="mu">${S.order[i]} صوّت على...</div></div>`,1);await sl(2500)}
+  go("discuss");result()}
+function result(){
+  const n=S.outsiders.length,c=S.order.map(()=>0);S.pv.forEach(a=>a.forEach(k=>c[k]++));
+  const s=c.slice().sort((a,b)=>b-a),top=s[n-1]>(s[n]||0)?c.map((v,k)=>v>=s[n-1]?k:-1).filter(k=>k>=0):[];
+  S.caughtL=S.outsiders.filter(o=>top.includes(S.order.indexOf(o)));
+  S.tl=`<div class="mu">برا الموضوع: <b class="red">${S.outsiders.join(" و ")}</b></div>`+S.order.map((x,k)=>[x,c[k]]).sort((a,b)=>b[1]-a[1]).map(([x,v])=>`<div class="row"><span>${x}</span><b>${v} صوت</b></div>`).join("");
+  if(!S.caughtL.length)return show(`<div class="panel wide"><div class="cols"><div>${S.tl}</div><div>${fin(false,false)}</div></div></div>`,1);
+  const g=S.caughtL[0],op=shuf([S.topic.word,...shuf(CATS[S.topic.cat].filter(w=>w!==S.topic.word)).slice(0,5)]);
+  show(`<div class="panel wide"><div class="cols"><div>${S.tl}</div><div><div class="mu"><b>${g}</b> انكشف! خمّن الكلمة:</div><div class="grid">${op.map(w=>`<button class="s" onclick="guess(${w===S.topic.word})">${w}</button>`).join("")}</div></div></div></div>`,1)}
+function guess(r){T(r?660:120,.6,r?"triangle":"sawtooth",.12,r?990:60);show(`<div class="panel wide"><div class="big ${r?"grn":"red"}">${r?"خمّن صح 🎯":"غلط ❌"}</div><div class="cols"><div>${S.tl}</div><div>${fin(true,r)}</div></div></div>`,1)}
+function fin(c,r){
+  S.outsiders.forEach(o=>{const p=S.players.find(p=>p.name==o);if(!S.caughtL.includes(o))p.score+=3;else if(o==S.caughtL[0]&&r)p.score+=2});
+  const m=!c?"برا الموضوع نجا! +3":r?"انكشف لكن عرف الكلمة +2":"انكشف وما عرف الكلمة";
+  return `<p>الكلمة: <b class="grn">${S.topic.word}</b> · ${m}</p>${[...S.players].sort((a,b)=>b.score-a.score).map(p=>`<div class="row"><span>${p.name}</span><b>${p.score}</b></div>`).join("")}
+  <button onclick="newRound()">🎬 جولة جديدة</button><button class="s" onclick="setup()">الإعدادات</button><button class="s" onclick="menu()">القائمة الرئيسية</button>`}
+/* مقدمة سينمائية */
+document.body.classList.add("cine");menu();document.body.classList.add("cine");setTimeout(()=>document.body.classList.remove("cine"),3200);
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
